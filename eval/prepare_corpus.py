@@ -12,6 +12,10 @@ eval/results/corpus_review.md afterwards: if a summary was found wrongly,
 fill in the summary_pages column of the manifest (e.g. "3-5") and run
 again. Those pages are then used as the reference and left out of the body.
 
+A journal issue holding several articles can be listed once per article,
+with the article's page range in the `pages` column (e.g. "33-46"). Page
+numbers in `pages` and `summary_pages` are the PDF's own page numbers.
+
 Usage:
     python eval/prepare_corpus.py
 """
@@ -19,6 +23,7 @@ Usage:
 from __future__ import annotations
 
 import csv
+import functools
 import re
 from typing import List, Optional, Tuple
 
@@ -37,15 +42,21 @@ SUMMARY_START = re.compile(r"(?im)^[ \t]*(executive\s+summary|abstract)\b[ \t.:\
 SUMMARY_END = re.compile(
     r"(?im)^[ \t]*("
     r"key\s*words?|index\s+terms|"
-    r"(?:1\.0|1\.|i\.|chapter\s+(?:one|1))?\s*introduction|"
+    r"(?:1\.0|1\.?|i\.|chapter\s+(?:one|1))?\s*introduction|"
     r"chapter\s+(?:one|1)\b|"
-    r"table\s+of\s+contents|contents\s*$|"
+    r"table\s+of\s+contents?|contents\s*$|"
     r"acknowledge?ments?|dedication|"
     r"(?:1\.0|1\.)\s*background|background\s+(?:of|to)\s+the\s+study|"
     r"list\s+of\s+(?:tables|figures|abbreviations|acronyms)"
     r")\b"
 )
 REFERENCES = re.compile(r"(?im)^[ \t]*(references|bibliography|works\s+cited)[ \t:]*$")
+
+
+@functools.lru_cache(maxsize=None)
+def _read_pages_cached(path_str: str) -> Tuple[Tuple[str, str], ...]:
+    """Each file is parsed once, even when a journal issue is listed once per article."""
+    return tuple(read_pages(path_str))
 
 
 def read_pages(path) -> List[Tuple[str, str]]:
@@ -116,12 +127,18 @@ def strip_references(pages: List[Tuple[str, str]]) -> List[Tuple[str, str]]:
 
 def build_record(row: dict) -> dict:
     path = DOCS_DIR / row["file"]
-    pages = read_pages(path)
+    numbered = list(enumerate(_read_pages_cached(str(path)), 1))  # (PDF page number, (label, text))
+    page_range = parse_pages(row.get("pages", ""))
+    if page_range:
+        numbered = [(i, page) for i, page in numbered if i in page_range]
+        if not numbered:
+            raise ValueError(f"pages {row['pages']} are outside this file")
+    pages = [page for _, page in numbered]
     manual = parse_pages(row.get("summary_pages", ""))
 
     if manual:
-        reference = " ".join(text for i, (_, text) in enumerate(pages, 1) if i in manual)
-        body_pages = [(label, text) for i, (label, text) in enumerate(pages, 1) if i not in manual]
+        reference = " ".join(text for i, (_, text) in numbered if i in manual)
+        body_pages = [(label, text) for i, (label, text) in numbered if i not in manual]
         method = f"manual (pages {row['summary_pages']})"
     else:
         # Join pages, remembering where each starts, so the summary can be cut
@@ -150,8 +167,9 @@ def build_record(row: dict) -> dict:
     body_pages = strip_references(body_pages)
     reference = " ".join(reference.split())
     body_words = sum(len(text.split()) for _, text in body_pages)
+    doc_id = row["file"] + (f"#p{row['pages'].strip()}" if (row.get("pages") or "").strip() else "")
     return {
-        "doc_id": row["file"],
+        "doc_id": doc_id,
         "title": row.get("title", ""),
         "source": row.get("source", ""),
         "genre": row.get("genre", ""),
@@ -177,15 +195,15 @@ def main():
         try:
             record = build_record(row)
         except Exception as e:  # report every problem at once, don't stop
-            problems.append([row["file"], str(e)])
+            problems.append([row["file"] + (f" (p{row['pages']})" if row.get("pages") else ""), str(e)])
             continue
         if record["body_words"] < MIN_BODY_WORDS:
-            problems.append([row["file"], f"only {record['body_words']} words of body text (need {MIN_BODY_WORDS}+)"])
+            problems.append([record["doc_id"], f"only {record['body_words']} words of body text (need {MIN_BODY_WORDS}+)"])
             continue
         records.append(record)
         words = record["reference"].split()
         review_rows.append([
-            row["file"],
+            record["doc_id"],
             record["reference_method"],
             len(words),
             record["body_words"],

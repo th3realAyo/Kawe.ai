@@ -65,17 +65,26 @@ class NLIJudge:
         self.contra_idx = labels["contradiction"]
 
     def probs(self, premise: str, hypothesis: str):
-        inputs = self.tokenizer(premise, hypothesis, truncation="only_first", max_length=512, return_tensors="pt")
+        return self.probs_batch([(premise, hypothesis)])[0]
+
+    def probs_batch(self, pairs):
+        """(entailment, contradiction) probabilities for a list of (premise, hypothesis)."""
+        inputs = self.tokenizer(
+            [p for p, _ in pairs], [h for _, h in pairs],
+            truncation="only_first", max_length=512, padding=True, return_tensors="pt",
+        )
         with self.torch.no_grad():
-            p = self.torch.softmax(self.model(**inputs).logits[0], dim=-1)
-        return float(p[self.entail_idx]), float(p[self.contra_idx])
+            probs = self.torch.softmax(self.model(**inputs).logits, dim=-1)
+        return [(float(row[self.entail_idx]), float(row[self.contra_idx])) for row in probs]
 
 
-def grounding_scores(records, judge, seed: int, threshold: float = 0.5):
+def grounding_scores(records, judge, seed: int, threshold: float = 0.5, batch_size: int = 8):
+    import time
+
     from nltk.tokenize import sent_tokenize
 
     rng = random.Random(seed)
-    rows = []
+    rows, jobs = [], []  # jobs: (row index, field, premise, hypothesis)
     for r in records:
         sources = [s["source"] for s in r["kawe_sections"]]
         for i, section in enumerate(r["kawe_sections"]):
@@ -84,16 +93,25 @@ def grounding_scores(records, judge, seed: int, threshold: float = 0.5):
             for sentence in sent_tokenize(section["summary"]):
                 if len(sentence.split()) < 3:
                     continue
-                entail, contra = judge.probs(section["source"], sentence)
-                row = {
-                    "doc_index": r["doc_index"],
-                    "sentence": sentence,
-                    "cited_entail": entail,
-                    "cited_contradict": contra,
-                }
+                rows.append({"doc_index": r["doc_index"], "sentence": sentence})
+                jobs.append((len(rows) - 1, "cited", section["source"], sentence))
                 if control:
-                    row["control_entail"], _ = judge.probs(control, sentence)
-                rows.append(row)
+                    jobs.append((len(rows) - 1, "control", control, sentence))
+
+    print(f"Checking {len(rows)} summary sentences ({len(jobs)} checks) on the CPU...")
+    start = time.perf_counter()
+    for k in range(0, len(jobs), batch_size):
+        batch = jobs[k : k + batch_size]
+        for (row_idx, field, _, _), (entail, contra) in zip(batch, judge.probs_batch([(p, h) for _, _, p, h in batch])):
+            if field == "cited":
+                rows[row_idx]["cited_entail"], rows[row_idx]["cited_contradict"] = entail, contra
+            else:
+                rows[row_idx]["control_entail"] = entail
+        done = min(k + batch_size, len(jobs))
+        if done % (batch_size * 10) == 0 or done == len(jobs):
+            elapsed = time.perf_counter() - start
+            remaining = elapsed / done * (len(jobs) - done)
+            print(f"  {done}/{len(jobs)} checks done, about {remaining / 60:.0f} min left", flush=True)
 
     supported = [row["cited_entail"] >= threshold for row in rows]
     contradicted = [row["cited_contradict"] >= threshold for row in rows]
@@ -172,7 +190,7 @@ def main():
     summary = {"n_docs": len(records), "rouge": {s: {k: statistics.mean(v) for k, v in rouge[s].items()} for s in SYSTEMS}}
 
     if not args.skip_nli:
-        print("Checking grounding with the NLI model (downloads ~0.7 GB the first time)...")
+        print("Loading the NLI fact-checker (downloads ~0.7 GB the first time; this can look idle)...", flush=True)
         rows, grounding = grounding_scores(records, NLIJudge(), args.seed)
         with (RESULTS_DIR / "grounding_sentences.jsonl").open("w", encoding="utf-8") as f:
             for row in rows:
