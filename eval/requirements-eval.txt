@@ -4,3 +4,4 @@ transformers
 sentencepiece
 protobuf
 torch
+scipy

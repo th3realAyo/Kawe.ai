@@ -1,53 +1,23 @@
-# Virtual environments
-.venv/
-venv/
-env/
-ENV/
-
-# Python cache
-__pycache__/
-*.py[cod]
-*.egg-info/
-
-# IDE
-.vscode/
-.idea/
-
-
+# Secrets: never commit
 .env
-.env.*
-*.pem
-*.key
-credentials.json
-.venv/
+
+# Python environments and caches
+.venv*/
+venv/
 __pycache__/
 *.pyc
-summarize_test.json
-translate_test.json
-.venv2/
 
+# Original thesis and Office lock files
+PDF TO AUDIO SUMMARIZATION MODEL CHAPTER 1 - 5.docx
+~$*
 
-# Policies
-policies/*
-# Evaluation outputs: FLORES+ terms forbid re-hosting its text publicly,
-# and key.csv would reveal the blind rating answers.
-eval/results/translations.jsonl
+# Evaluation documents and rating packs stay on your computer
+eval/nigerian_docs/*.pdf
 eval/listening_test/
 
-# Original B.Sc. report (personal details: keep out of the public repo)
-PDF TO AUDIO SUMMARIZATION MODEL CHAPTER 1 - 5.docx
 
-# LaTeX build files
-paper/*.aux
-paper/*.log
-paper/*.bbl
-paper/*.blg
-paper/*.fls
-paper/*.fdb_latexmk
-paper/*.out
-
-# Nigerian test documents (publishers own the copyright) and outputs containing their text
-eval/nigerian_docs/
-eval/results/corpus.jsonl
-eval/results/summaries.jsonl
-eval/results/grounding_sentences.jsonl
+/Claude outputs/*
+/policies/*
+/tests/*
+/paper/*
+/applications/*

@@ -41,16 +41,56 @@ def lead_summary(report: str, n_words: int) -> str:
     return " ".join(report.split()[:n_words])
 
 
+def _sparse_pagerank(bags, alpha: float = 0.85, max_iter: int = 100, tol: float = 1.0e-6):
+    """Weighted PageRank over the sentence cosine-similarity graph, computed
+    without building the n x n matrix.
+
+    Same maths as nx.pagerank(nx.from_numpy_array(S)) with S[i, j] the cosine
+    of the bag-of-words vectors and S[i, i] = 0: S times a vector is computed
+    as X (X^T v) minus the diagonal, where X holds the L2-normalized word
+    counts. Dangling sentences (no shared words) spread their score evenly,
+    and convergence uses networkx's test (L1 change < n * tol). Returns None
+    if it fails to converge, like networkx raising
+    PowerIterationFailedConvergence.
+    """
+    import numpy as np
+    from scipy.sparse import csr_matrix, diags
+
+    n = len(bags)
+    vocab, rows, cols, vals = {}, [], [], []
+    for i, bag in enumerate(bags):
+        for word, count in bag.items():
+            rows.append(i)
+            cols.append(vocab.setdefault(word, len(vocab)))
+            vals.append(float(count))
+    X = csr_matrix((vals, (rows, cols)), shape=(n, max(len(vocab), 1)))
+    norms = np.sqrt(np.asarray(X.multiply(X).sum(axis=1)).ravel())
+    Xn = diags(np.divide(1.0, norms, out=np.zeros(n), where=norms > 0)) @ X
+    self_sim = np.asarray(Xn.multiply(Xn).sum(axis=1)).ravel()  # 1, or 0 for empty
+
+    def similarity_times(v):
+        return Xn @ (Xn.T @ v) - self_sim * v
+
+    degree = similarity_times(np.ones(n))
+    dangling = degree <= 1e-12
+    inv_degree = np.divide(1.0, degree, out=np.zeros(n), where=~dangling)
+    x = np.full(n, 1.0 / n)
+    for _ in range(max_iter):
+        last = x
+        x = alpha * similarity_times(last * inv_degree) + (alpha * last[dangling].sum() + 1 - alpha) / n
+        if np.abs(x - last).sum() < n * tol:
+            return x
+    return None
+
+
 def textrank_summary(report: str, n_words: int) -> str:
     """The thesis system's TextRank: bag-of-words cosine similarity between
-    sentences, PageRank, then top sentences in document order. Identical
-    maths to textrank_summarizer.py, but each sentence is tokenized once
-    instead of once per pair, which makes long reports feasible."""
+    sentences (stopwords removed), PageRank, then top sentences in document
+    order. Same maths as textrank_summarizer.py, but computed with sparse
+    matrices so 300-page reports take seconds instead of hours."""
     import re
     from collections import Counter
 
-    import networkx as nx
-    import numpy as np
     from nltk.corpus import stopwords
     from nltk.tokenize import sent_tokenize, word_tokenize
 
@@ -62,23 +102,12 @@ def textrank_summary(report: str, n_words: int) -> str:
         Counter(w for w in word_tokenize(re.sub(r"[^\w\s]", "", s.lower())) if w not in stop)
         for s in sentences
     ]
-    norms = [np.sqrt(sum(c * c for c in bag.values())) for bag in bags]
-    n = len(sentences)
-    matrix = np.zeros((n, n))
-    for i in range(n):
-        for j in range(i + 1, n):
-            if norms[i] == 0 or norms[j] == 0:
-                continue
-            dot = sum(count * bags[j].get(word, 0) for word, count in bags[i].items())
-            matrix[i, j] = matrix[j, i] = dot / (norms[i] * norms[j])
-
-    try:
-        scores = nx.pagerank(nx.from_numpy_array(matrix))
-    except nx.PowerIterationFailedConvergence:
-        scores = {i: 1.0 for i in range(n)}
+    scores = _sparse_pagerank(bags)
+    if scores is None:
+        scores = [1.0] * len(sentences)
 
     chosen, total = [], 0
-    for i in sorted(range(n), key=lambda k: scores[k], reverse=True):
+    for i in sorted(range(len(sentences)), key=lambda k: scores[k], reverse=True):
         if total >= n_words:
             break
         chosen.append(i)

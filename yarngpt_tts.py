@@ -1,3 +1,15 @@
+"""Client for the hosted YarnGPT text-to-speech API (https://yarngpt.ai/api-docs).
+
+Synthesis is a queued job: POST /api/v1/tts returns a job_id, and
+GET /api/v1/status/{job_id} is polled until it reports "completed" with a
+signed audio_url (valid about an hour) or "failed" with a user_message.
+
+The API has no language field. The text is spoken as given, so Kàwé
+translates the summary first and sends Yoruba/Igbo/Hausa text. Voices are
+looked up from GET /api/v1/voices because the catalogue changes over time;
+if that call fails, FALLBACK_VOICES is used.
+"""
+
 from __future__ import annotations
 
 import hashlib
