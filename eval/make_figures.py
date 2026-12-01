@@ -107,10 +107,10 @@ def fig_rouge(d):
             ax.errorbar(x, mean, yerr=[[mean - lo], [hi - mean]], color=INK, lw=1, capsize=2.5, zorder=3)
             ax.scatter(x + rng.uniform(-0.07, 0.07, len(vals)), vals, s=9, facecolor="white", edgecolor=INK_2, lw=0.6, zorder=4)
     ax.set_xticks(range(len(metrics)), [name for _, name in metrics])
-    ax.set_ylabel("F1 against the authors' abstract")
+    ax.set_ylabel("F1 against the document's own summary")
     ax.grid(axis="x", visible=False)
     ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-    ax.text(1.0, -0.16, "Bars: mean · whiskers: 95% bootstrap CI · dots: individual papers", transform=ax.transAxes, ha="right", fontsize=7, color=INK_2)
+    ax.text(1.0, -0.16, "Bars: mean · whiskers: 95% bootstrap CI · dots: individual documents", transform=ax.transAxes, ha="right", fontsize=7, color=INK_2)
     save(fig, "fig_rouge")
 
 
@@ -198,7 +198,7 @@ def fig_faithfulness(d):
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.grid(visible=False)
     ax.legend(ncol=3, loc="lower center", bbox_to_anchor=(0.5, 1.0))
-    ax.set_xlabel("Summary sentences, judged against the best of the 5 most similar passages in the paper")
+    ax.set_xlabel("Summary sentences, judged against the best of the 5 most similar passages in the document")
     save(fig, "fig_faithfulness")
 
 
@@ -236,13 +236,13 @@ def fig_provenance(d):
     for i, r in enumerate(rows):
         if "lead_extent" in r:
             ax.barh(i, r["lead_extent"], height=0.7, color=COLORS["lead"], alpha=0.18, lw=0, label="Lead (covered span)" if i == 0 else None)
-        ax.scatter(r["oracle"], [i + 0.18] * len(r["oracle"]), marker="v", s=22, facecolor="white", edgecolor=INK, lw=0.8, zorder=3, label="Abstract sentence's best passage" if i == 0 else None)
+        ax.scatter(r["oracle"], [i + 0.18] * len(r["oracle"]), marker="v", s=22, facecolor="white", edgecolor=INK, lw=0.8, zorder=3, label="Reference sentence's best passage" if i == 0 else None)
         ax.scatter(r["kawe"], [i - 0.12] * len(r["kawe"]), s=26, color=COLORS["kawe"], edgecolor="white", lw=0.8, zorder=4, label="Passage selected by Kàwé" if i == 0 else None)
         if r.get("kawe_first"):
             ax.scatter(r["kawe_first"], [i - 0.32] * len(r["kawe_first"]), s=10, color=COLORS["kawe_first"], zorder=3, label="First passages (ablation)" if i == 0 else None)
     ax.set_yticks(range(len(rows)), [paper_label(r["doc_id"]) for r in rows])
     ax.set_xlim(-0.02, 1.02)
-    ax.set_xlabel("Position in the paper body (0 = start, 1 = end of main text)")
+    ax.set_xlabel("Position in the document body (0 = start, 1 = end of main text)")
     ax.grid(axis="y", visible=False)
     ax.invert_yaxis()
     ax.legend(ncol=2, loc="lower center", bbox_to_anchor=(0.5, 1.0), fontsize=7.5)
@@ -270,7 +270,7 @@ def fig_abstractive(d):
     ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
     ax.set_ylim(0, 1.05)
     ax.legend(loc="lower left", fontsize=7)
-    ax.text(1.0, 1.02, "X = mean over papers", transform=ax.transAxes, ha="right", fontsize=7, color=INK_2)
+    ax.text(1.0, 1.02, "X = mean over documents", transform=ax.transAxes, ha="right", fontsize=7, color=INK_2)
     save(fig, "fig_abstractive")
 
 
@@ -287,7 +287,8 @@ def fig_timing(d):
             v = r["timings"].get(key, 0.0)
             ax.barh(i, v, left=left, color=color, height=0.6, edgecolor="white", lw=1.5, label=label if i == 0 else None)
             left += v
-        ax.annotate(f"{left:.0f}s · {r['top_n']} passages", (left, i), xytext=(4, 0), textcoords="offset points", va="center", fontsize=7, color=INK_2)
+        label_x = max(left, doc_times.get(r["doc_id"], 0.0))  # keep the label clear of the diamond
+        ax.annotate(f"{left:.0f}s · {r['top_n']} passages", (label_x, i), xytext=(6, 0), textcoords="offset points", va="center", fontsize=7, color=INK_2)
         if r["doc_id"] in doc_times:
             ax.scatter(doc_times[r["doc_id"]], i, marker="D", s=26, color=COLORS["llm_document"], zorder=4, label="LLM, whole document" if i == 0 else None)
     ax.set_yticks(range(len(timed)), [paper_label(r["doc_id"]) for r in timed])
@@ -336,15 +337,18 @@ def fig_translation(d):
                     vals = [float(v >= THRESHOLD) for v in vals]
                 mean, lo, hi = mean_ci(vals)
                 x = j + (k - 0.5) * (w + 0.03)
-                ax.bar(x, mean, w, color=COLORS[s], label=LABELS[s] if j == 0 else None)
+                ax.bar(x, mean, w, color=COLORS[s], label=LABELS[s] if j == 0 and ax is axes[0] else None)
                 ax.errorbar(x, mean, yerr=[[mean - lo], [hi - mean]], color=INK, lw=1, capsize=2.5)
+                if key == "mutual_entail" and mean == 0:
+                    ax.text(x, 0.01, "0%", ha="center", va="bottom", fontsize=6.5, color=INK_2)
         ax.set_xticks(range(len(langs)), [names[l] for l in langs])
         ax.set_title(title, loc="left")
         ax.grid(axis="x", visible=False)
         if key == "mutual_entail":
             ax.yaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
             ax.set_ylim(0, 1)
-    axes[0].legend(loc="upper right", fontsize=7)
+    axes[0].set_ylim(0, 75)
+    axes[0].legend(loc="upper left", fontsize=7)
     fig.tight_layout()
     save(fig, "fig_translation")
 
@@ -358,7 +362,8 @@ def fig_example(d):
     doc = [g for g in d["grounding"] if g["condition"] == "llm_document" and "best_chunk" in g and len(g["sentence"].split()) >= 10]
     if not kawe or not doc:
         return
-    k = max(kawe, key=lambda g: g["cited_entail"])
+    # Prefer a paper (abstract as reference): report pages often carry running headers in the passage.
+    k = max(kawe, key=lambda g: (d["corpus"][g["doc_id"]].get("reference_type") == "abstract", g["cited_entail"]))
     u = min(doc, key=lambda g: g["best_entail"])
     by_key = {(r["doc_id"], r["condition"], r["budget"]): r for r in d["summaries"]}
     cited = by_key[(k["doc_id"], "kawe", MAIN)]["sections"][k["section"]]
@@ -382,7 +387,7 @@ def fig_example(d):
     for ax, title, color, sentence, evidence_title, evidence, verdict, label in panels:
         ax.axis("off")
         ax.text(0, 1.0, title, transform=ax.transAxes, fontsize=8, weight="bold", color=INK, va="bottom")
-        ax.text(0, 0.95, f"Paper: {label}", transform=ax.transAxes, fontsize=6.8, color=INK_2, va="top")
+        ax.text(0, 0.95, f"Document: {label}", transform=ax.transAxes, fontsize=6.8, color=INK_2, va="top")
         ax.text(0.02, 0.86, wrap(sentence, 48, 5), transform=ax.transAxes, va="top", fontsize=7, color=INK,
                 bbox=dict(boxstyle="round,pad=0.45", fc="white", ec=color, lw=1.5))
         ax.text(0.02, 0.52, evidence_title + "\n" + wrap(evidence, 52, 8), transform=ax.transAxes, va="top", fontsize=6.3,

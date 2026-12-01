@@ -8,3 +8,4 @@ transformers
 sentencepiece
 protobuf
 torch
+modal

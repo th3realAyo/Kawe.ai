@@ -1,0 +1,292 @@
+{
+  "holm": [
+    {
+      "versus": "textrank",
+      "metric": "rouge1",
+      "p": 0.0001068115234375,
+      "p_holm": 0.0016021728515625
+    },
+    {
+      "versus": "textrank",
+      "metric": "rouge2",
+      "p": 0.2246856689453125,
+      "p_holm": 0.7603759765625
+    },
+    {
+      "versus": "textrank",
+      "metric": "rougeLsum",
+      "p": 0.0002899169921875,
+      "p_holm": 0.004058837890625
+    },
+    {
+      "versus": "lead",
+      "metric": "rouge1",
+      "p": 0.00665283203125,
+      "p_holm": 0.079833984375
+    },
+    {
+      "versus": "lead",
+      "metric": "rouge2",
+      "p": 0.0347900390625,
+      "p_holm": 0.3131103515625
+    },
+    {
+      "versus": "lead",
+      "metric": "rougeLsum",
+      "p": 0.0149993896484375,
+      "p_holm": 0.149993896484375
+    },
+    {
+      "versus": "kawe_random",
+      "metric": "rouge1",
+      "p": 0.4306793212890625,
+      "p_holm": 0.7603759765625
+    },
+    {
+      "versus": "kawe_random",
+      "metric": "rouge2",
+      "p": 0.0020904541015625,
+      "p_holm": 0.0271759033203125
+    },
+    {
+      "versus": "kawe_random",
+      "metric": "rougeLsum",
+      "p": 0.190093994140625,
+      "p_holm": 0.7603759765625
+    },
+    {
+      "versus": "kawe_first",
+      "metric": "rouge1",
+      "p": 0.0983734130859375,
+      "p_holm": 0.6886138916015625
+    },
+    {
+      "versus": "kawe_first",
+      "metric": "rouge2",
+      "p": 0.0128631591796875,
+      "p_holm": 0.1414947509765625
+    },
+    {
+      "versus": "kawe_first",
+      "metric": "rougeLsum",
+      "p": 0.1454315185546875,
+      "p_holm": 0.7271575927734375
+    },
+    {
+      "versus": "llm_document",
+      "metric": "rouge1",
+      "p": 0.10888671875,
+      "p_holm": 0.6886138916015625
+    },
+    {
+      "versus": "llm_document",
+      "metric": "rouge2",
+      "p": 0.0638275146484375,
+      "p_holm": 0.5106201171875
+    },
+    {
+      "versus": "llm_document",
+      "metric": "rougeLsum",
+      "p": 0.2841644287109375,
+      "p_holm": 0.7603759765625
+    }
+  ],
+  "redundancy": {
+    "kawe": [
+      5.3200820737578525,
+      3.445282718280495,
+      7.640966284784778
+    ],
+    "textrank": [
+      12.868073146756267,
+      10.05148031013358,
+      15.940655023172917
+    ],
+    "lead": [
+      5.2203169753524765,
+      3.3547400293488985,
+      7.341217446299853
+    ],
+    "kawe_random": [
+      3.5280463471763603,
+      2.620792715187989,
+      4.616302210599651
+    ],
+    "kawe_first": [
+      4.314385861577607,
+      3.0987131672040444,
+      5.634343200021776
+    ],
+    "llm_document": [
+      12.378873062621762,
+      5.160760062510388,
+      23.237770118537906
+    ]
+  },
+  "length_matched": {
+    "budgets": {
+      "1-conflict-in-ng-report-28feb2018": 20,
+      "1785165118-pdf-gokphfvesk": 20,
+      "2407-03495v1": 10,
+      "2611-17530v1": 10,
+      "2611-25869v1": 10,
+      "54877327": 10,
+      "are-penalty-shootouts-better-than-a-coin-toss": 10,
+      "auditfirmsattributesandtaxavoidanceinnigeriafina": 10,
+      "demographic-bulletin-2023": 20,
+      "eight-things-to-know-about-large-language-models": 10,
+      "impact-of-ai-tools-on-learning-outcomes-decreasi": 10,
+      "impact-of-financial-innovation-on-banking-sector": 10,
+      "improving-s-p-500-volatility-forecasting-through": 10,
+      "neurips-2025-beyond-the-surface-enhancing-llm-as": 10,
+      "p175280-8be71c83-76a1-4153-bde9-1332eba1a6a3": 40,
+      "second-quarter-2024-cbn-economic-report": 10,
+      "sentiment-and-volatility-in-financial-markets": 10
+    },
+    "textrank/rouge1": {
+      "mean_diff": 5.737906067645192,
+      "ci_low": 2.327244245364613,
+      "ci_high": 9.377727991821432,
+      "wins": 12,
+      "n": 17,
+      "p": 0.00665283203125
+    },
+    "textrank/rouge2": {
+      "mean_diff": -0.08243102678771234,
+      "ci_low": -3.034076577338826,
+      "ci_high": 2.863811480866714,
+      "wins": 9,
+      "n": 17,
+      "p": 1.0
+    },
+    "textrank/rougeLsum": {
+      "mean_diff": 6.199138168735693,
+      "ci_low": 2.334021006972143,
+      "ci_high": 10.212845606096565,
+      "wins": 12,
+      "n": 17,
+      "p": 0.00665283203125
+    },
+    "lead/rouge1": {
+      "mean_diff": 9.969039667177098,
+      "ci_low": 6.698667221362394,
+      "ci_high": 13.181064852184898,
+      "wins": 15,
+      "n": 17,
+      "p": 0.000152587890625
+    },
+    "lead/rouge2": {
+      "mean_diff": 4.471544937769239,
+      "ci_low": 1.8850416219944697,
+      "ci_high": 6.969896588534741,
+      "wins": 14,
+      "n": 17,
+      "p": 0.0025787353515625
+    },
+    "lead/rougeLsum": {
+      "mean_diff": 9.458548565396132,
+      "ci_low": 6.250945197070768,
+      "ci_high": 12.426482584720576,
+      "wins": 16,
+      "n": 17,
+      "p": 0.000152587890625
+    }
+  },
+  "by_kind": {
+    "paper": {
+      "n": 12,
+      "rougeLsum": {
+        "kawe": 30.263254367412802,
+        "textrank": 26.996607687759674,
+        "lead": 28.07838440685109,
+        "llm_document": 33.079817969832824
+      },
+      "support": [
+        0.9080188679245284,
+        0.8810572687224669,
+        0.9379652605459057
+      ]
+    },
+    "report": {
+      "n": 5,
+      "rougeLsum": {
+        "kawe": 42.208115196528325,
+        "textrank": 31.523076114427237,
+        "lead": 32.18933935563946,
+        "llm_document": 40.251429601999966
+      },
+      "support": [
+        0.8505338078291815,
+        0.7843137254901961,
+        0.9153846153846154
+      ]
+    }
+  },
+  "pagerank": {
+    "documents": 17,
+    "converged": 17,
+    "passages": [
+      72,
+      23,
+      22,
+      66,
+      78,
+      14,
+      43,
+      32,
+      45,
+      42,
+      48,
+      32,
+      42,
+      35,
+      115,
+      109,
+      44
+    ]
+  },
+  "truncated": [
+    {
+      "doc_id": "p175280-8be71c83-76a1-4153-bde9-1332eba1a6a3",
+      "input_words": 9000,
+      "body_words": 15921
+    },
+    {
+      "doc_id": "second-quarter-2024-cbn-economic-report",
+      "input_words": 6000,
+      "body_words": 13880
+    }
+  ],
+  "translation": {
+    "llama/hau": {
+      "n": 30,
+      "degenerate": 14,
+      "copied_back": 27
+    },
+    "nllb/hau": {
+      "n": 30,
+      "degenerate": 2,
+      "copied_back": 0
+    },
+    "llama/ibo": {
+      "n": 30,
+      "degenerate": 17,
+      "copied_back": 27
+    },
+    "nllb/ibo": {
+      "n": 30,
+      "degenerate": 1,
+      "copied_back": 1
+    },
+    "llama/yor": {
+      "n": 30,
+      "degenerate": 25,
+      "copied_back": 29
+    },
+    "nllb/yor": {
+      "n": 30,
+      "degenerate": 7,
+      "copied_back": 0
+    }
+  }
+}

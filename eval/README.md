@@ -1,6 +1,6 @@
 # Evaluation
 
-The test set is every PDF or Word file in `eval/evaluation_papers/`. Each paper's own abstract is the reference summary; Kàwé summarizes the body (after the abstract, before the references). Outputs go to `eval/results/`, figures to `eval/results/figures/`.
+The test set is every PDF or Word file in `eval/evaluation_papers/`. Each document's own summary is the reference: a paper's abstract, or a report's executive summary, summary, overview or key messages. Kàwé summarizes the body (after that summary, before the references or annexes). Papers are split at their Abstract heading automatically; reports are listed in `REPORT_SECTIONS` in `prepare_corpus.py`, and documents without a separate summary are listed in `EXCLUDED`. Outputs go to `eval/results/`, figures to `eval/results/figures/`.
 
 ## Setup
 
@@ -29,13 +29,13 @@ This runs, in order (each step can also be run on its own and resumes if interru
 | 4 | `run_translation_eval.py` | Modal, NLLB (CPU, ~2.5 GB download) | `translations.jsonl`, `translation_report.md`, `translation_scores.json` |
 | 5 | `make_figures.py` | — | `figures/*.pdf`, `figures/*.png` |
 
-Check `corpus_review.md` after step 1: each row shows where the detected abstract starts and ends.
+Check `corpus_review.md` after step 1: each row shows where the detected reference summary starts and ends, and where the body starts.
 
 ## What is measured
 
 | Analysis | Systems | Measure |
 |---|---|---|
-| Content overlap | Kàwé, TextRank, Lead at 10–50% budgets | ROUGE-1/2/Lsum F1 against the abstract |
+| Content overlap | Kàwé, TextRank, Lead at 10–50% budgets | ROUGE-1/2/Lsum F1 against the reference summary |
 | Ablations (30%) | Kàwé with random passages, with the first passages, and a whole-document LLM summary | ROUGE and faithfulness |
 | Faithfulness | all abstractive systems | NLI entailment of each sentence by its cited passage, by another section's passage (control), and by the best of the 5 most similar passages |
 | Abstractiveness | all systems | novel 1/2/3-grams relative to the body |
@@ -44,7 +44,7 @@ Check `corpus_review.md` after step 1: each row shows where the detected abstrac
 | Extraction | PDFium vs. pdfplumber | words recovered and fused-word rate |
 | Translation | Llama-3.1-8B vs. NLLB-200 | round-trip chrF and mutual entailment |
 
-Intervals are 95% percentile bootstrap intervals over papers; paired comparisons report the mean difference, wins and the Wilcoxon signed-rank p-value. With seven papers, per-paper tests have limited power, so sentence-level faithfulness results carry most of the statistical weight.
+Intervals are 95% percentile bootstrap intervals over documents; paired comparisons report the mean difference, wins and the Wilcoxon signed-rank p-value. With 17 documents, per-document tests have moderate power, so sentence-level faithfulness results carry most of the statistical weight.
 
 ## Native-speaker ratings (optional)
 

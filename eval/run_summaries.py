@@ -7,6 +7,7 @@ Conditions, for each paper in results/corpus.jsonl:
   kawe_random   ablation at the main budget: same rewriting, passages chosen at random
   kawe_first    ablation at the main budget: same rewriting, the first passages of the body
   llm_document  ablation at the main budget: whole body summarized in one prompt, no passage constraint
+                (input capped at DOCUMENT_WORD_LIMITS so it fits one A10G; truncation is recorded)
 
 Passage rewrites use greedy decoding, so they are cached in results/passage_cache.jsonl and
 reused across budgets and ablations. Timings are taken from the first, uncached run at the
@@ -19,6 +20,7 @@ import argparse
 import hashlib
 import json
 import random
+import re
 import time
 
 from baselines import lead_summary, textrank_summary
@@ -39,6 +41,34 @@ DOCUMENT_INSTRUCTION = (
     "{n} words, in English, as continuous prose. Cover its purpose, methods and main findings. "
     "Do not add information that is not in the document."
 )
+# Longest whole-document input, in words, tried in order: ~16k tokens fits next to the model on
+# one 24 GB A10G. If the GPU still runs out of memory (HTTP 507), the next, shorter limit is used.
+DOCUMENT_WORD_LIMITS = (12000, 9000, 6000)
+
+
+def first_words(text: str, limit: int) -> str:
+    """The text up to its `limit`-th word, keeping line breaks."""
+    for k, match in enumerate(re.finditer(r"\S+", text), start=1):
+        if k == limit:
+            return text[: match.end()]
+    return text
+
+
+def summarize_document(body: str, target_words: int):
+    """Whole-document summary with the longest input that fits; returns (summary, words sent)."""
+    body_words = len(body.split())
+    for limit in DOCUMENT_WORD_LIMITS:
+        text = first_words(body, limit)
+        try:
+            summary = modal_client.summarize(
+                text, LANGUAGE, max_new_tokens=min(int(target_words * 1.7) + 64, 4096),
+                instruction=DOCUMENT_INSTRUCTION.format(n=target_words),
+            )
+            return summary, min(body_words, limit)
+        except modal_client.ModalServiceError as e:
+            if e.status_code != 507 or limit == DOCUMENT_WORD_LIMITS[-1]:
+                raise
+            print(f"    document too long for the GPU at {limit} words; retrying shorter")
 
 
 class PassageCache:
@@ -190,15 +220,16 @@ def main():
 
         if not args.skip_document_baseline and (doc_id, "llm_document", args.main_budget) not in done:
             start = time.perf_counter()
-            summary = modal_client.summarize(
-                body, LANGUAGE, max_new_tokens=int(main_words * 1.7) + 64, instruction=DOCUMENT_INSTRUCTION.format(n=main_words)
-            )
+            summary, input_words = summarize_document(body, main_words)
             elapsed = time.perf_counter() - start
+            body_words = len(body.split())
             append_jsonl(OUT, {
                 "doc_id": doc_id, "condition": "llm_document", "budget": args.main_budget, "summary": summary.strip(),
                 "words": len(summary.split()), "target_words": main_words, "timings": {"total": elapsed},
+                "input_words": input_words, "body_words": body_words, "truncated": input_words < body_words,
             })
-            print(f"[{n}/{len(corpus)}] {doc_id} llm_document: {len(summary.split())} words in {elapsed:.1f}s")
+            note = f" (first {input_words} of {body_words} words)" if input_words < body_words else ""
+            print(f"[{n}/{len(corpus)}] {doc_id} llm_document: {len(summary.split())} words in {elapsed:.1f}s{note}")
 
     print("Done. Next: python eval/score_summaries.py")
 

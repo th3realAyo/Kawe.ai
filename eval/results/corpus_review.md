@@ -1,16 +1,29 @@
-# Test set: 0 of 7 files
+# Test set: 17 of 20 files
 
-| Paper | Abstract words | Body words | Body pages | Abstract starts | Abstract ends | Body starts |
-|---|---|---|---|---|---|---|
+| Document | Reference | Reference words | Body words | Body pages | Reference starts | Reference ends | Body starts |
+|---|---|---|---|---|---|---|---|
+| 1-conflict-in-ng-report-28feb2018 | executive summary | 579 | 9597 | 37 | This report seeks to explain the prevalence of conflict and violence, and … | … quarters of conflict events in South South Nigeria were reported to authorities | Country Context and Background This report focuses on confli … |
+| 1785165118-pdf-gokphfvesk | abstract | 234 | 3203 | 9 | The higher education sector in Nigeria is experiencing increasing pressures due to … | … competitive institutions that produce ethical leaders, critical thinkers, and socially responsible citizens. | Keywords: Equity, Innovation, Inclusivity, Sustainability, S … |
+| 2407-03495v1 | abstract | 124 | 3467 | 4 | Discrete speech representations have garnered recent attention for their efficacy in training … | … benchmark despite being smaller in size and pretrained on significantly less data. | Index Terms: discrete speech representation, automatic speec … |
+| 2611-17530v1 | abstract | 225 | 10328 | 30 | Technological change acts on labor demand at two margins: adjustment within established … | … show that statistics which record new work late overstate displacement for years. | Keywords: artificial intelligence, automation, labor demand, … |
+| 2611-25869v1 | abstract | 130 | 11515 | 23 | Many country-years in multi-country input-output databases have no national table. We study … | … that year’s template near fifteen years, not as a general shelf life. | Keywords: input-output tables, production networks, structur … |
+| 54877327 | key messages | 117 | 1635 | 10 | • Nigeria's exports are recovering from the COVID-19 crisis, but they remain … | … renewable energy investments is key to ensuring long-term competitiveness and economic resilience. | This policy brief leverages on data from the West African Co … |
+| are-penalty-shootouts-better-than-a-coin-toss | abstract | 131 | 6452 | 15 | Penalty shootouts play a crucial role in the knockout stage of major … | … coin toss in international competitions for European football clubs cannot be rejected. | Keywords: Elo rating; fairness; football; momentum; penalty  … |
+| auditfirmsattributesandtaxavoidanceinnigeriafina | abstract | 222 | 4852 | 17 | This study investigates the relationship between audit firm attributes and corporate tax … | … corporate stakeholders seeking to strengthen financial integrity and tax compliance in Nigeria. | Keywords: Audit firm attributes, tax avoidance, audit qualit … |
+| demographic-bulletin-2023 | executive summary | 452 | 5378 | 27 | The Demographic Bulletin 2023 edition provides a compendium of some basic information … | … over the period of review. However, no Federal Government job was advertised. | 6 Demographic Bulletin | 2023 Population … |
+| eight-things-to-know-about-large-language-models | abstract | 164 | 6297 | 9 | The widespread public deployment of large language models (LLMs) in recent months … | … encoded in web text. 8. Brief interactions with LLMs are often misleading. | Introduction Large language models (LLMs, e.g. GPT-3, PALM,  … |
+| impact-of-ai-tools-on-learning-outcomes-decreasi | abstract | 278 | 7247 | 15 | Students at all levels of education are increasingly relying on generative artificial … | … for students, raising fundamental questions about the validity of their learning process. | Keywords: artificial intelligence; learning outcomes; random … |
+| impact-of-financial-innovation-on-banking-sector | abstract | 189 | 4700 | 19 | This study examines the impact of digital financial innovation on banking sector … | … regulatory measures to improve the profitability and resilience of Nigeria’s banking sector. | Keywords: Financial innovation, banking sector profitability … |
+| improving-s-p-500-volatility-forecasting-through | abstract | 232 | 5875 | 16 | Accurate prediction of financial market volatility is critical for risk management, derivatives … | … improving volatility forecasting, especially during periods of heightened uncertainty and structural change. | 1 Introduction Traditional econometric models such as the Ge … |
+| neurips-2025-beyond-the-surface-enhancing-llm-as | abstract | 208 | 5458 | 11 | The growing scale of evaluation tasks has led to the widespread adoption … | … as data selection and emotional understanding, further show the generalization of LAGER. | 1 Introduction Large language models (LLMs) have witnessed s … |
+| p175280-8be71c83-76a1-4153-bde9-1332eba1a6a3 | overview | 3916 | 15921 | 42 | Since the last edition of the Nigeria Development Update (NDU) in October … | … and Protection of CNII Order, designating telecom networks as critical national infrastructure | PART 1: Recent economic developments and outlook for Nigeria … |
+| second-quarter-2024-cbn-economic-report | summary | 586 | 13880 | 70 | The global economy showed resilience in Q22024, as robust service and manufacturing … | … and challenges in the oil sector could pose risks to economic stability. | 1.0 GLOBAL ECONOMIC DEVELOPMENTS Global economic activity ex … |
+| sentiment-and-volatility-in-financial-markets | abstract | 163 | 6194 | 20 | Artificial intelligence techniques have increasingly been applied to understand the complex relationship … | … market dynamics, offering valuable tools for financial risk analysis during geopolitical crises. | Keywords: artificial intelligence; sentiment analysis; BERT; … |
 
 ## Problems
 
 | File | Problem |
 |---|---|
-| 1785165118_pdf_gokphfvesk.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| Are penalty shootouts better than a coin toss.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| Eight Things to Know about Large Language Models.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| Impact of AI Tools on Learning Outcomes - Decreasing Knowledge and Over-Reliance.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| Improving S&P 500 Volatility Forecasting through.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| NeurIPS-2025-beyond-the-surface-enhancing-llm-as-a-judge-alignment-with-human-via-internal-representations-Paper-Conference.pdf | Failed to extract PDF: No module named 'pypdfium2' |
-| Sentiment and Volatility in Financial Markets.pdf | Failed to extract PDF: No module named 'pypdfium2' |
+| 2026Q2 Statistical Bulletin_Contents and Narratives_f.pdf | excluded: no summary section (statistical tables with short notes) |
+| 2872845531824259.pdf | excluded: no summary section, and under 1,500 words |
+| State-of-Nigerias-Children_Summary-of-the-2024-Updated-SitAn.pdf | excluded: the whole document is a summary; no separate summary section |
