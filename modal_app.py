@@ -9,6 +9,8 @@ POST translate_endpoint        translation
 POST answer_endpoint           grounded answer to a question from given passages (prototype)
 
 The language model is Llama-3.1-8B-Instruct in bfloat16 (~16 GB, fits the A10G's 24 GB).
+Generation computes logits for the last position only (transformers >= 4.45), so a whole
+document of ~16k tokens still fits; longer inputs are rejected with 507 instead of crashing.
 
 Required Modal secrets:
   hf-token        HF_TOKEN, access to the gated Llama repo
@@ -57,7 +59,7 @@ image = (
     modal.Image.debian_slim(python_version="3.11")
     .pip_install(
         "torch==2.4.0",
-        "transformers==4.44.2",
+        "transformers==4.46.3",
         "accelerate==0.33.0",
         "sentence-transformers==3.0.1",
         "fastapi[standard]==0.115.0",
@@ -239,7 +241,16 @@ class Inference:
 
         role = _authorize(authorization)
         _validate(check_summarize, request.text, request.max_new_tokens, request.language, request.instruction, role)
-        summary = self.summarize.local(request.text, request.max_new_tokens, request.language, request.instruction)
+        try:
+            summary = self.summarize.local(request.text, request.max_new_tokens, request.language, request.instruction)
+        except Exception as e:
+            if "out of memory" not in str(e).lower():
+                raise
+            import torch
+            from fastapi import HTTPException
+
+            torch.cuda.empty_cache()
+            raise HTTPException(status_code=507, detail="Text too long for the GPU's memory.")
         return SummarizeResponse(summary=summary, instruction_used=bool(request.instruction))
 
     @modal.fastapi_endpoint(method="POST")

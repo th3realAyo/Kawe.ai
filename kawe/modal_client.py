@@ -12,11 +12,13 @@ class ModalServiceError(Exception):
     """An inference endpoint could not be reached or returned an error.
 
     `retryable` is False for errors a retry cannot fix (missing settings, bad token, rejected input).
+    `status_code` is the HTTP status when the endpoint answered with an error.
     """
 
-    def __init__(self, message: str, retryable: bool = True):
+    def __init__(self, message: str, retryable: bool = True, status_code: Optional[int] = None):
         super().__init__(message)
         self.retryable = retryable
+        self.status_code = status_code
 
 
 def _error_detail(response) -> str:
@@ -43,7 +45,11 @@ def _post(url_variable: str, payload: dict, timeout: int, token_variable: str = 
         raise ModalServiceError(f"Could not reach {url_variable}: {e}") from e
     if response.status_code != 200:
         retryable = response.status_code == 429 or response.status_code >= 500
-        raise ModalServiceError(f"{url_variable} returned {response.status_code}{_error_detail(response)}", retryable=retryable)
+        raise ModalServiceError(
+            f"{url_variable} returned {response.status_code}{_error_detail(response)}",
+            retryable=retryable,
+            status_code=response.status_code,
+        )
     try:
         data = response.json()
     except ValueError as e:
