@@ -6,7 +6,8 @@ Automatic measures (seconds, no GPU):
   * provenance: where in the paper the summarized passages lie, compared with the passages
     that best match each abstract sentence ("oracle" positions)
 
-Faithfulness (NLI on CPU, a few minutes; skip with --skip-nli). Each summary sentence is checked
+Faithfulness (NLI on a Modal GPU, a few minutes; --nli-cpu runs it locally, which takes hours
+for the full test set; skip with --skip-nli). Each summary sentence is checked
 against the passage it cites, against another section's passage (control), and against the
 best of the five body passages most similar to it, which also applies to the whole-document baseline.
 
@@ -24,7 +25,7 @@ import statistics
 from collections import Counter, defaultdict
 
 import numpy as np
-from common import RESULTS_DIR, NLIJudge, ensure_nltk, markdown_table, paper_label, read_jsonl, write_jsonl
+from common import NLI_MODEL, RESULTS_DIR, NLIJudge, ensure_nltk, markdown_table, paper_label, read_jsonl, write_jsonl
 from stats import clustered_rate_ci, fmt_p, mean_ci, paired_test
 
 from kawe.extraction import ExtractedSegment
@@ -308,6 +309,7 @@ def build_report(scores, positions, grounding, records, corpus, main_budget):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--skip-nli", action="store_true", help="skip the faithfulness check (no model download)")
+    parser.add_argument("--nli-cpu", action="store_true", help="run the NLI model on the local CPU instead of a Modal GPU")
     parser.add_argument("--main-budget", type=int, default=30)
     parser.add_argument("--seed", type=int, default=13)
     args = parser.parse_args()
@@ -325,8 +327,15 @@ def main():
 
     grounding = read_jsonl(RESULTS_DIR / "grounding.jsonl")
     if not args.skip_nli:
-        print("Loading the NLI model (about 0.7 GB on first use)...", flush=True)
-        grounding = grounding_rows(records, corpus, args.main_budget, NLIJudge(), args.seed)
+        if args.nli_cpu:
+            print("Loading the NLI model (about 0.7 GB on first use)...", flush=True)
+            judge = NLIJudge()
+        else:
+            from nli_modal import ModalNLIJudge
+
+            print("Scoring with the NLI model on a Modal GPU (the first run builds the image)...", flush=True)
+            judge = ModalNLIJudge(NLI_MODEL)
+        grounding = grounding_rows(records, corpus, args.main_budget, judge, args.seed)
         write_jsonl(RESULTS_DIR / "grounding.jsonl", grounding)
 
     report, summary = build_report(scores, positions, grounding, records, corpus, args.main_budget)

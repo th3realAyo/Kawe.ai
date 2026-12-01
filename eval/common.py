@@ -26,12 +26,22 @@ NLI_MODEL = "MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli"
 
 # Short names for tables and figures, keyed by the start of the document id.
 PAPER_LABELS = {
+    "1-conflict-in-ng": "Conflict and violence (World Bank/NBS)",
     "1785165118": "University education (NG)",
+    "2407-03495": "Codec-ASR",
+    "2611-17530": "AI and the two margins of work",
+    "2611-25869": "National production networks",
+    "54877327": "Trade competitiveness brief (NG)",
     "are-penalty": "Penalty shootouts",
+    "auditfirms": "Audit firms and tax avoidance (NG)",
+    "demographic-bulletin": "Demographic Bulletin 2023 (NBS)",
     "eight-things": "Eight things about LLMs",
     "impact-of-ai": "AI tools and learning",
+    "impact-of-financial-innovation": "Financial innovation and banks (CBN)",
     "improving-s-p-500": "S&P 500 volatility",
     "neurips-2025": "LLM-as-a-judge",
+    "p175280": "Nigeria Development Update (World Bank)",
+    "second-quarter-2024-cbn": "CBN Economic Report Q2 2024",
     "sentiment-and-volatility": "Sentiment and volatility",
 }
 
@@ -103,12 +113,16 @@ class NLIJudge:
     def score(self, pairs: List[tuple], batch_size: int = 8) -> List[tuple]:
         """[(premise, hypothesis)] -> [(p_entail, p_contradict)]."""
         out = []
+        step = max(batch_size, len(pairs) // 50 // batch_size * batch_size)  # report about every 2%
         for k in range(0, len(pairs), batch_size):
+            if k and k % step == 0:
+                print(f"  NLI: {k}/{len(pairs)} pairs", flush=True)
             batch = pairs[k : k + batch_size]
-            inputs = self.tokenizer(
-                [p for p, _ in batch], [h for _, h in batch],
-                truncation="only_first", max_length=512, padding=True, return_tensors="pt",
-            )
+            texts = ([p for p, _ in batch], [h for _, h in batch])
+            try:
+                inputs = self.tokenizer(*texts, truncation="only_first", max_length=512, padding=True, return_tensors="pt")
+            except Exception:  # a hypothesis longer than max_length on its own, e.g. a looping translation
+                inputs = self.tokenizer(*texts, truncation="longest_first", max_length=512, padding=True, return_tensors="pt")
             with self.torch.no_grad():
                 probs = self.torch.softmax(self.model(**inputs).logits, dim=-1)
             out += [(float(r[self.entail_idx]), float(r[self.contra_idx])) for r in probs]

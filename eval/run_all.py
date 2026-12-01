@@ -25,7 +25,7 @@ def main():
     steps = [["prepare_corpus.py"], ["run_summaries.py"], ["score_summaries.py", *nli]]
     if not args.skip_translation:
         steps.append(["run_translation_eval.py", *nli])
-    steps.append(["make_figures.py"])
+    steps += [["extra_analyses.py"], ["make_figures.py"]]
 
     for step in steps:
         print(f"\n=== {' '.join(step)} ===", flush=True)
